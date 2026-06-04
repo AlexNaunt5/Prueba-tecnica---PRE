@@ -42,11 +42,34 @@ function locate(root: Category, id: number): Located | null {
   while (stack.length > 0) {
     const { node, parent } = stack.pop()!;
     if (node.id === id) return { node, parent };
-    for (const child of node.subcategories ?? []) {
-      stack.push({ node: child, parent: node });
-    }
+    for (const child of node.subcategories) stack.push({ node: child, parent: node });
   }
   return null;
+}
+
+/**
+ * Localiza dos nodos en un único recorrido del árbol.
+ * Útil después del clon: sabemos que ambos ids existen, así que no se necesita
+ * comprobación de nulos.
+ */
+function locateTwo(
+  root: Category,
+  idA: number,
+  idB: number,
+): [Located, Located] {
+  let a: Located | null = null;
+  let b: Located | null = null;
+  const stack: Array<{ node: Category; parent: Category | null }> = [
+    { node: root, parent: null },
+  ];
+  while (stack.length > 0) {
+    const { node, parent } = stack.pop()!;
+    if (node.id === idA) a = { node, parent };
+    if (node.id === idB) b = { node, parent };
+    if (a !== null && b !== null) break;
+    for (const child of node.subcategories) stack.push({ node: child, parent: node });
+  }
+  return [a!, b!];
 }
 
 /**
@@ -103,15 +126,15 @@ export function moveCategory(
   // A partir de acá la operación es válida: clonamos y aplicamos.
   const clone = structuredClone(root);
 
-  const located = locate(clone, nodeId)!;
+  // Localizamos ambos nodos en un único recorrido del clon.
+  const [located, targetLocated] = locateTwo(clone, nodeId, newParentId);
   const parent = located.parent!; // no es la raíz, siempre tiene padre
-  const target = locate(clone, newParentId)!.node;
 
   // Desconectar del padre actual.
   parent.subcategories = parent.subcategories.filter((c) => c.id !== nodeId);
 
   // Conectar al final del nuevo padre.
-  target.subcategories = [...(target.subcategories ?? []), located.node];
+  targetLocated.node.subcategories.push(located.node);
 
   return clone;
 }

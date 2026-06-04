@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { moveCategory, MoveError } from "../src/operations/moveCategory.js";
+import { moveCategory, MoveError, type MoveErrorCode } from "../src/operations/moveCategory.js";
 import { findCategoryById } from "../src/operations/findCategoryById.js";
 import { sampleStructure } from "./fixtures.js";
+
+/** Llama a `fn`, captura el error lanzado y lo devuelve. Falla el test si no lanzó. */
+function catchError(fn: () => unknown): MoveError {
+  try {
+    fn();
+    throw new Error("Se esperaba que lanzara MoveError pero no lo hizo.");
+  } catch (e) {
+    if (e instanceof MoveError) return e;
+    throw e;
+  }
+}
+
+function expectCode(fn: () => unknown, code: MoveErrorCode): void {
+  expect(catchError(fn).code).toBe(code);
+}
 
 describe("Fase 4 — moveCategory", () => {
   it("movimiento válido: Accesorios (4) pasa a ser hijo de Computadoras (2), al final", () => {
@@ -39,34 +54,18 @@ describe("Fase 4 — moveCategory", () => {
 
   it("rechaza mover un nodo debajo de un descendiente suyo", () => {
     // Computadoras (2) no puede ir debajo de Laptops (5), su descendiente.
-    try {
-      moveCategory(sampleStructure(), 2, 5);
-      throw new Error("debería haber lanzado");
-    } catch (err) {
-      expect(err).toBeInstanceOf(MoveError);
-      expect((err as MoveError).code).toBe("MOVE_INTO_DESCENDANT");
-    }
+    expectCode(() => moveCategory(sampleStructure(), 2, 5), "MOVE_INTO_DESCENDANT");
   });
 
   it("rechaza mover a un padre inexistente", () => {
-    expect(() => moveCategory(sampleStructure(), 4, 999)).toThrowError(MoveError);
+    expectCode(() => moveCategory(sampleStructure(), 4, 999), "TARGET_NOT_FOUND");
   });
 
   it("rechaza mover un nodo dentro de sí mismo", () => {
-    try {
-      moveCategory(sampleStructure(), 4, 4);
-      throw new Error("debería haber lanzado");
-    } catch (err) {
-      expect((err as MoveError).code).toBe("MOVE_INTO_SELF");
-    }
+    expectCode(() => moveCategory(sampleStructure(), 4, 4), "MOVE_INTO_SELF");
   });
 
   it("rechaza mover un nodo inexistente", () => {
-    try {
-      moveCategory(sampleStructure(), 999, 2);
-      throw new Error("debería haber lanzado");
-    } catch (err) {
-      expect((err as MoveError).code).toBe("NODE_NOT_FOUND");
-    }
+    expectCode(() => moveCategory(sampleStructure(), 999, 2), "NODE_NOT_FOUND");
   });
 });

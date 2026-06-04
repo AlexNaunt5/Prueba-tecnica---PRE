@@ -26,18 +26,19 @@ export function findCategoryById(root: Category, id: number): FindResult | null 
     const { node, trail, depth, parentId } = stack.pop()!;
     const nodeTrail = extendTrail(trail, node.name);
 
+    const subs = node.subcategories ?? [];
+
     if (node.id === id) {
-      const children = node.subcategories ?? [];
       return {
         node,
         path: trailToPath(nodeTrail),
         depth,
         parentId,
-        isLeaf: children.length === 0,
+        isLeaf: subs.length === 0,
       };
     }
 
-    for (const child of node.subcategories ?? []) {
+    for (const child of subs) {
       stack.push({ node: child, trail: nodeTrail, depth: depth + 1, parentId: node.id });
     }
   }
